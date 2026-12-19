@@ -1,0 +1,21 @@
+# Build output and reports
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Logs and screenshots
+logs/
+*.log
+screenshots/
+
+# OS files
+.DS_Store
+
+# Local secrets (never commit credentials)
+.env
