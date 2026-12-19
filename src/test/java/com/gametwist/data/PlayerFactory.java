@@ -1,0 +1,59 @@
+package com.gametwist.data;
+
+import com.gametwist.config.ConfigReader;
+import net.datafaker.Faker;
+import org.opentest4j.TestAbortedException;
+
+import java.util.Locale;
+
+/**
+ * Builds valid, unique players for every test run.
+ * <p>
+ * Rules taken from the live registration form:
+ * <ul>
+ *     <li>nickname: 3-13 characters; we use letters and digits only, starting with a letter</li>
+ *     <li>password: at least 10 characters with at least one number or special character</li>
+ *     <li>date of birth: player must be 18+ (the year list stops at the current year minus 18)</li>
+ * </ul>
+ */
+public final class PlayerFactory {
+
+    private static final Faker FAKER = new Faker(Locale.ENGLISH);
+    private static final int MAX_NICKNAME_LENGTH = 13;
+
+    private PlayerFactory() {
+    }
+
+    public static Player newPlayer() {
+        String nickname = uniqueNickname();
+        return new Player(
+                nickname,
+                nickname + "@" + ConfigReader.get("test.email.domain"),
+                FAKER.regexify("[A-Z][a-z]{6}[0-9]{4}"),
+                FAKER.timeAndDate().birthday(19, 70));
+    }
+
+    /**
+     * The pre-registered player for the {@code @existing-player} scenario.
+     * Aborts (skips) the scenario when no credentials were supplied, instead of failing it.
+     */
+    public static Player existingPlayer() {
+        String nickname = ConfigReader.getOrEmpty("existing.player.username");
+        String password = ConfigReader.getOrEmpty("existing.player.password");
+        if (nickname.isEmpty() || password.isEmpty()) {
+            throw new TestAbortedException("Existing player credentials not set. Provide EXISTING_PLAYER_USERNAME "
+                    + "and EXISTING_PLAYER_PASSWORD (or -Dexisting.player.username / -Dexisting.player.password).");
+        }
+        return new Player(nickname, null, password, null);
+    }
+
+    public static String securityAnswer() {
+        return FAKER.name().firstName();
+    }
+
+    /** "qa" + base-36 timestamp + 2 random characters, e.g. "qamjc4x9k2a7" (12 characters). */
+    private static String uniqueNickname() {
+        String nickname = "qa" + Long.toString(System.currentTimeMillis(), 36) + FAKER.regexify("[a-z0-9]{2}");
+        return nickname.substring(0, Math.min(nickname.length(), MAX_NICKNAME_LENGTH));
+    }
+}
