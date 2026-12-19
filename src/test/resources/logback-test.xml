@@ -16,7 +16,7 @@
     </appender>
 
     <!-- Our framework logs at INFO; Selenium and HTTP internals only when something is wrong -->
-    <logger name="com.gametwist" level="INFO"/>
+    <logger name="gametwist" level="INFO"/>
     <logger name="org.openqa.selenium" level="WARN"/>
     <logger name="io.netty" level="WARN"/>
     <logger name="org.asynchttpclient" level="WARN"/>
