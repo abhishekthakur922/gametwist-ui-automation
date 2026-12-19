@@ -1,6 +1,5 @@
 package com.gametwist.steps;
 
-import com.gametwist.components.BonusRewardModal;
 import com.gametwist.components.HeaderComponent;
 import com.gametwist.components.SecurityQuestionModal;
 import com.gametwist.components.UserMenuComponent;
@@ -88,7 +87,6 @@ public class PersonalDataSteps {
 
         page.openNewsletterDialog().confirm(target);
         page.waitForNewsletterStatus(target);
-        new BonusRewardModal().collectIfPresent();
         context.setExpectedNewsletterStatus(target);
     }
 

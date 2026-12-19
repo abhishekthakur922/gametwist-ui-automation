@@ -8,6 +8,7 @@ import com.gametwist.utils.ScreenshotUtils;
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
 import io.cucumber.java.Scenario;
+import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebDriverException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,7 +36,7 @@ public class Hooks {
     public void tearDown(Scenario scenario) {
         try {
             if (scenario.isFailed() && DriverManager.hasDriver()) {
-                attachScreenshot(scenario);
+                attachFailureEvidence(scenario);
             }
         } finally {
             DriverManager.quitDriver();
@@ -43,13 +44,15 @@ public class Hooks {
         }
     }
 
-    private void attachScreenshot(Scenario scenario) {
+    private void attachFailureEvidence(Scenario scenario) {
         try {
-            byte[] png = ScreenshotUtils.capture(DriverManager.getDriver(), scenario.getName());
-            scenario.attach(png, "image/png", "Screenshot at failure");
+            WebDriver driver = DriverManager.getDriver();
+            scenario.attach(ScreenshotUtils.capture(driver, scenario.getName()), "image/png", "Screenshot at failure");
+            // The HTML makes it possible to find a new popup's locator straight from the report
+            scenario.attach(driver.getPageSource(), "text/html", "Page source at failure");
         } catch (WebDriverException e) {
             // e.g. the browser already crashed; keep the original failure as the reported cause
-            LOG.warn("Could not take failure screenshot", e);
+            LOG.warn("Could not capture failure evidence", e);
         }
     }
 }

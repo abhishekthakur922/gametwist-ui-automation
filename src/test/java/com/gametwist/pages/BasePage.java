@@ -1,11 +1,13 @@
 package com.gametwist.pages;
 
+import com.gametwist.components.KnownPopups;
 import com.gametwist.driver.DriverManager;
 import com.gametwist.utils.WaitUtils;
 import org.openqa.selenium.By;
 import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedCondition;
@@ -15,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Parent of every page object and component.
@@ -38,18 +41,26 @@ public abstract class BasePage {
     }
 
     /**
-     * Clicks an element once it is clickable. If an overlay (e.g. a closing animation)
-     * intercepts the click, the click is retried until the explicit timeout expires.
+     * Clicks an element once it is clickable. If something covers it (a closing animation or a
+     * known promotional popup), the popup is dismissed and the click retried until the explicit
+     * timeout expires. On timeout the error names the element that kept intercepting the click.
      */
     protected void click(By locator) {
-        waits.until(d -> {
-            try {
-                waits.clickable(locator).click();
-                return true;
-            } catch (ElementClickInterceptedException e) {
-                return false;
-            }
-        });
+        AtomicReference<String> lastInterception = new AtomicReference<>("none");
+        try {
+            waits.until(d -> {
+                try {
+                    waits.clickable(locator).click();
+                    return true;
+                } catch (ElementClickInterceptedException e) {
+                    lastInterception.set(e.getRawMessage());
+                    KnownPopups.dismissVisible(d);
+                    return false;
+                }
+            });
+        } catch (TimeoutException e) {
+            throw new TimeoutException("Could not click " + locator + ". Last interception: " + lastInterception.get(), e);
+        }
     }
 
     /**
@@ -70,7 +81,7 @@ public abstract class BasePage {
         throw new IllegalStateException("Clicking " + locator + " did not lead to: " + expectedOutcome);
     }
 
-    /** JavaScript click. Only for elements that are covered by a decorative layer and cannot be clicked natively. */
+    /** JavaScript click. Only for controls that are styled invisible and cannot be clicked natively. */
     protected void jsClick(By locator) {
         WebElement element = waits.present(locator);
         ((JavascriptExecutor) driver).executeScript("arguments[0].click();", element);
@@ -97,12 +108,6 @@ public abstract class BasePage {
 
     protected Select select(By locator) {
         return new Select(waits.visible(locator));
-    }
-
-    protected void check(By checkbox) {
-        if (!waits.visible(checkbox).isSelected()) {
-            click(checkbox);
-        }
     }
 
     protected String textOf(By locator) {
