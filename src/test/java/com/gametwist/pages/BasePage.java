@@ -67,11 +67,13 @@ public abstract class BasePage {
      * Clicks a JavaScript-driven control and verifies it had the expected effect, retrying a few times.
      * <p>
      * Some controls on this site are rendered before their Vue.js click handlers are attached,
-     * so a click right after page load can be silently ignored. Retrying a bounded number of
-     * times (and failing loudly after that) is more honest than a fixed sleep.
+     * so a click right after page load can be silently ignored, and a promotional popup can
+     * replace a dialog right after it opened. Retrying a bounded number of times (closing known
+     * popups in between, and failing loudly after that) is more honest than a fixed sleep.
      */
     protected void clickUntil(By locator, ExpectedCondition<?> expectedOutcome) {
         for (int attempt = 1; attempt <= CLICK_UNTIL_ATTEMPTS; attempt++) {
+            KnownPopups.dismissVisible(driver);
             click(locator);
             if (waits.isMetWithin(expectedOutcome, CLICK_UNTIL_WAIT)) {
                 return;

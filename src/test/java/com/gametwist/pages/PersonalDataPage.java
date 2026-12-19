@@ -1,7 +1,9 @@
 package com.gametwist.pages;
 
+import com.gametwist.components.KnownPopups;
 import com.gametwist.components.NewsletterConsentModal;
 import com.gametwist.components.SecurityQuestionModal;
+import com.gametwist.config.ConfigReader;
 import com.gametwist.data.ConsentStatus;
 import org.openqa.selenium.By;
 
@@ -26,6 +28,9 @@ public class PersonalDataPage extends BasePage {
         // The form is rendered first and filled with the player's data asynchronously;
         // reading any field before that would return placeholders instead of saved values.
         waits.until(d -> !valueOf(NICKNAME_FIELD).isBlank());
+        // New players get promotional dialogs pushed shortly after a page load; let them arrive
+        // and close them now, so they cannot replace the dialogs this page opens.
+        KnownPopups.settle(driver, ConfigReader.getSeconds("popup.quiet.period"), ConfigReader.getSeconds("timeout.explicit"));
         return this;
     }
 
@@ -54,8 +59,8 @@ public class PersonalDataPage extends BasePage {
     }
 
     public SecurityQuestionModal openSecurityQuestionDialog() {
-        click(CHANGE_SECURITY_QUESTION_BUTTON);
-        return new SecurityQuestionModal().waitUntilOpen();
+        clickUntil(CHANGE_SECURITY_QUESTION_BUTTON, SecurityQuestionModal.isOpen());
+        return new SecurityQuestionModal();
     }
 
     public ConsentStatus newsletterStatus() {
@@ -63,7 +68,7 @@ public class PersonalDataPage extends BasePage {
     }
 
     public NewsletterConsentModal openNewsletterDialog() {
-        click(CHANGE_NEWSLETTER_BUTTON);
+        clickUntil(CHANGE_NEWSLETTER_BUTTON, NewsletterConsentModal.isOpen());
         return new NewsletterConsentModal();
     }
 

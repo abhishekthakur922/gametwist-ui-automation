@@ -3,6 +3,8 @@ package com.gametwist.components;
 import com.gametwist.pages.BasePage;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedCondition;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import java.util.List;
 
@@ -18,9 +20,8 @@ public class SecurityQuestionModal extends BasePage {
     private static final By CLOSE_BUTTON = By.cssSelector(".c-modal .c-btn--close a");
     private static final By MODAL = By.cssSelector(".c-modal");
 
-    public SecurityQuestionModal waitUntilOpen() {
-        waits.visible(QUESTION_SELECT);
-        return this;
+    public static ExpectedCondition<WebElement> isOpen() {
+        return ExpectedConditions.visibilityOfElementLocated(QUESTION_SELECT);
     }
 
     /** Option values of all real questions (the empty "Security question" placeholder is excluded). */
